@@ -1,0 +1,131 @@
+import os
+import markdown
+import weasyprint
+
+def setup_directories():
+    """Create project folder structure."""
+    folders = ["chapters", "pdf"]
+    for folder in folders:
+        os.makedirs(folder, exist_ok=True)
+    print("📁 Project folders created!")
+
+def write_sample_chapters():
+    """Create initial chapter content files."""
+    chapters = [
+        ("01-what-is-forex.md", "Chapter 1: What is Forex?", """
+The **Foreign Exchange Market** (Forex or FX) is the largest financial market in the world, trading over **$7.5 Trillion USD daily**. It operates 24 hours a day, 5 days a week across global financial centers.
+
+### Key Participants
+- **Tier 1 Central Banks:** Monetary policy drivers (Federal Reserve, ECB, BOE, BOJ)
+- **Commercial Banks:** Interbank liquidity providers (JPMorgan, Deutsche Bank, Citi)
+- **Retail Traders:** Individual traders worldwide using MT5 platforms
+"""),
+        ("02-currency-pairs.md", "Chapter 2: Currency Pairs & Mechanics", """
+In Forex, currencies always trade in **pairs** (e.g., EUR/USD).
+
+- **Base Currency:** The first currency listed (e.g., EUR).
+- **Quote Currency:** The second currency listed (e.g., USD).
+- **Spread:** The difference between the Ask price and Bid price (broker transaction fee).
+"""),
+        ("03-market-sessions.md", "Chapter 3: Forex Market Sessions", """
+The Forex market follows four major financial center sessions:
+1. **Sydney Session** (21:00 - 06:00 UTC)
+2. **Tokyo Session** (00:00 - 09:00 UTC)
+3. **London Session** (07:00 - 16:00 UTC)
+4. **New York Session** (12:00 - 21:00 UTC)
+
+The **London – New York Overlap** (12:00 to 16:00 UTC) produces over 50% of total daily global volume.
+""")
+    ]
+
+    for filename, title, content in chapters:
+        path = os.path.join("chapters", filename)
+        if not os.path.exists(path):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(f"# {title}\n\n{content.strip()}\n")
+    print("📝 Chapter markdown files written!")
+
+def build_pdf():
+    """Compile markdown files into index.html and generate the PDF handbook."""
+    combined_md = "# FOREX TRADING FOR BEGINNERS\n\n### Official Handbook\n\n---\n\n"
+    
+    chapter_files = sorted([f for f in os.listdir("chapters") if f.endswith(".md")])
+    for file_name in chapter_files:
+        with open(os.path.join("chapters", file_name), "r", encoding="utf-8") as f:
+            combined_md += f.read() + "\n\n---\n\n"
+
+    html_content = markdown.markdown(combined_md, extensions=['tables', 'fenced_code'])
+
+    full_html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FOREX TRADING FOR BEGINNERS</title>
+    <style>
+        @page {{
+            size: A4;
+            margin: 20mm 15mm;
+            @bottom-right {{
+                content: "Page " counter(page);
+                font-family: Arial, sans-serif;
+                font-size: 8pt;
+                color: #64748b;
+            }}
+            @bottom-left {{
+                content: "FOREX TRADING FOR BEGINNERS — Official Handbook";
+                font-family: Arial, sans-serif;
+                font-size: 8pt;
+                color: #94a3b8;
+            }}
+        }}
+
+        body {{
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            font-size: 10pt;
+            line-height: 1.6;
+            color: #1e293b;
+        }}
+
+        h1 {{
+            font-size: 22pt;
+            color: #0f172a;
+            border-bottom: 3px solid #0284c7;
+            padding-bottom: 8px;
+            margin-top: 30px;
+            page-break-before: always;
+        }}
+
+        h2 {{
+            font-size: 15pt;
+            color: #0369a1;
+            margin-top: 20px;
+        }}
+
+        ul, ol {{
+            margin-bottom: 15px;
+        }}
+
+        hr {{
+            border: none;
+            border-top: 1px solid #cbd5e1;
+            margin: 30px 0;
+        }}
+    </style>
+</head>
+<body>
+{html_content}
+</body>
+</html>"""
+
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(full_html)
+    print("🌐 index.html generated!")
+
+    pdf_path = os.path.join("pdf", "FOREX_TRADING_FOR_BEGINNERS_HANDBOOK.pdf")
+    weasyprint.HTML("index.html").write_pdf(pdf_path)
+    print(f"🎉 PDF compiled successfully: {pdf_path}")
+
+if __name__ == "__main__":
+    setup_directories()
+    write_sample_chapters()
+    build_pdf()
