@@ -1,0 +1,32 @@
+name: Build Forex Handbook PDF
+
+on:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies & Build PDF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libcairo2 pango1.0-0 libgdk-pixbuf2.0-0 libffi-dev
+          pip install weasyprint markdown
+          python generate_book.py
+
+      - name: Commit & Push Generated PDF
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git add index.html chapters/ pdf/
+          git commit -m "Auto-build PDF and HTML from Python" || exit 0
+          git push
